@@ -1,3 +1,4 @@
+import logging
 import os
 from openai import OpenAI  # type: ignore
 from dotenv import load_dotenv  # type: ignore
@@ -5,6 +6,7 @@ from qdrant_client import QdrantClient  # type: ignore
 from qdrant_client.models import Distance,VectorParams,PointStruct,Filter,FieldCondition,MatchValue,Prefetch,Document,models  # type: ignore
 import cohere  # type: ignore
 load_dotenv()
+logger = logging.getLogger(__name__)
 client=OpenAI()
 COHERE_API_KEY = os.getenv("CO_API_KEY") or os.getenv("COHERE_API_KEY")
 cohere_client = cohere.ClientV2(api_key=COHERE_API_KEY) if COHERE_API_KEY else None
@@ -106,9 +108,20 @@ def retrieve_data(query, qdrant_client, collection_name=None, k=5, candidate_lim
                 for item in rerank_resp.results
             ]
         except Exception as e:
-            # Graceful fallback if Cohere call fails
+            # Graceful fallback if Cohere call fails, but make the failure
+            # visible: RRF scores are much smaller than Cohere relevance scores.
+            logger.warning(
+                "Cohere rerank failed (%s: %s); falling back to RRF order.",
+                type(e).__name__,
+                e,
+            )
             top_candidates = candidates[:k]
     else:
+        if cohere_client is None:
+            logger.warning(
+                "Cohere client is not configured (missing CO_API_KEY/COHERE_API_KEY); "
+                "using RRF order without reranking."
+            )
         top_candidates = candidates[:k]
 
     retrieved_context_ids = [c["id"] for c in top_candidates]
