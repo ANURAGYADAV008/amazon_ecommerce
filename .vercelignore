@@ -10,3 +10,8 @@ postgres_data/
 *.pt
 *.pth
 *.bin
+.venv/
+*.ipynb
+rag/
+Dockerfile
+docker-compose.yml
