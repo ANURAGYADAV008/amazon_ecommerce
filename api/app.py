@@ -27,7 +27,9 @@ limiter=Limiter(key_func=get_remote_address)
 
 
 @rag_router.post("/")
-@limiter.limit("2/minute")
+# Each RAG answer takes 30-60s, and the UI sends one request per "Add" click,
+# so 2/minute locks users out almost immediately.
+@limiter.limit("12/minute")
 def chat(request: Request, payload: RAGRequest) -> RAGResponse:
     try:
         result = rag_agent_wrapper(payload.query, payload.thread_id)
